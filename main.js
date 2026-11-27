@@ -1,45 +1,11 @@
 /* =============================================
-   CUSTOM CURSOR
-   ============================================= */
-(function () {
-  const dot  = document.getElementById('cursor');
-  const ring = document.getElementById('cursorRing');
-  if (!dot || !ring) return;
-  if (window.matchMedia('(hover: none)').matches) {
-    dot.style.display = ring.style.display = 'none'; return;
-  }
-
-  let mx = -100, my = -100;   // dot: instant
-  let rx = -100, ry = -100;   // ring: lerped
-
-  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
-
-  (function loop() {
-    dot.style.left  = mx + 'px';
-    dot.style.top   = my + 'px';
-    rx += (mx - rx) * 0.14;
-    ry += (my - ry) * 0.14;
-    ring.style.left = rx + 'px';
-    ring.style.top  = ry + 'px';
-    requestAnimationFrame(loop);
-  })();
-
-  // hover states on interactive elements
-  const hoverEls = 'a, button, .skill-card, .project-card, .design-card, .quality-card, input, textarea';
-  document.querySelectorAll(hoverEls).forEach(el => {
-    el.addEventListener('mouseenter', () => { dot.classList.add('hover'); ring.classList.add('hover'); });
-    el.addEventListener('mouseleave', () => { dot.classList.remove('hover'); ring.classList.remove('hover'); });
-  });
-  document.addEventListener('mouseleave', () => { dot.style.opacity = '0'; ring.style.opacity = '0'; });
-  document.addEventListener('mouseenter', () => { dot.style.opacity = '1'; ring.style.opacity = '1'; });
-})();
-
-/* =============================================
    NAVBAR SCROLL EFFECT
    ============================================= */
 const navbar = document.getElementById('navbar');
+const backToTop = document.getElementById('backToTop');
 window.addEventListener('scroll', () => {
   navbar.classList.toggle('scrolled', window.scrollY > 20);
+  backToTop.classList.toggle('visible', window.scrollY > 420);
 }, { passive: true });
 
 /* =============================================
@@ -49,13 +15,15 @@ const hamburger = document.getElementById('hamburger');
 const navMenu   = document.getElementById('navMenu');
 
 hamburger.addEventListener('click', () => {
-  hamburger.classList.toggle('open');
-  navMenu.classList.toggle('open');
+  const isOpen = hamburger.classList.toggle('open');
+  navMenu.classList.toggle('open', isOpen);
+  hamburger.setAttribute('aria-expanded', String(isOpen));
 });
 navMenu.querySelectorAll('.nav-item').forEach(link => {
   link.addEventListener('click', () => {
     hamburger.classList.remove('open');
     navMenu.classList.remove('open');
+    hamburger.setAttribute('aria-expanded', 'false');
   });
 });
 
@@ -64,16 +32,14 @@ navMenu.querySelectorAll('.nav-item').forEach(link => {
    ============================================= */
 const sections = document.querySelectorAll('section[id]');
 const navLinks  = document.querySelectorAll('.nav-item');
-window.addEventListener('scroll', () => {
-  const scrollY = window.scrollY + 100;
-  sections.forEach(sec => {
-    if (scrollY >= sec.offsetTop && scrollY < sec.offsetTop + sec.offsetHeight) {
-      navLinks.forEach(l => l.classList.remove('active'));
-      const active = document.querySelector(`.nav-item[href="#${sec.id}"]`);
-      if (active) active.classList.add('active');
-    }
-  });
-}, { passive: true });
+const navObserver = new IntersectionObserver(entries => {
+  const current = entries
+    .filter(entry => entry.isIntersecting)
+    .sort((a, b) => Math.abs(a.boundingClientRect.top - window.innerHeight * .4) - Math.abs(b.boundingClientRect.top - window.innerHeight * .4))[0];
+  if (!current) return;
+  navLinks.forEach(link => link.classList.toggle('active', link.getAttribute('href') === `#${current.target.id}`));
+}, { rootMargin: '-30% 0px -60% 0px', threshold: 0 });
+sections.forEach(section => navObserver.observe(section));
 
 /* =============================================
    SCROLL REVEAL
@@ -142,12 +108,25 @@ const skills = [
 ];
 
 const skillsGrid = document.getElementById('skillsGrid');
-skills.forEach(skill => {
-  const card = document.createElement('div');
-  card.className = 'skill-card fade-in';
-  card.innerHTML = `${skill.svg}<div class="skill-name">${skill.name}</div>`;
-  skillsGrid.appendChild(card);
-  revealObserver.observe(card);
+const skillCategories = [
+  { title: 'Frontend', names: ['HTML', 'CSS', 'JavaScript', 'React'] },
+  { title: 'Programming', names: ['Java', 'C / C++'] },
+  { title: 'Data', names: ['MySQL'] },
+  { title: 'Tools', names: ['Git', 'GitHub'] },
+];
+skillCategories.forEach(category => {
+  const group = document.createElement('div');
+  group.className = 'skill-category';
+  group.innerHTML = `<h3 class="skill-category-title">${category.title}</h3><div class="skill-category-grid"></div>`;
+  const groupGrid = group.querySelector('.skill-category-grid');
+  skills.filter(skill => category.names.includes(skill.name)).forEach(skill => {
+    const card = document.createElement('div');
+    card.className = 'skill-card fade-in';
+    card.innerHTML = `${skill.svg}<div class="skill-name">${skill.name}</div>`;
+    groupGrid.appendChild(card);
+    revealObserver.observe(card);
+  });
+  if (groupGrid.children.length) skillsGrid.appendChild(group);
 });
 
 /* =============================================
@@ -157,53 +136,33 @@ skills.forEach(skill => {
    ============================================= */
 const projects = [
   {
-    name: 'Portfolio Website',
-    desc: 'Personal portfolio showcasing development and design work with clean code and modern UI.',
+    name: 'Smart Public Complaint Tracker',
+    desc: 'A web app for submitting public complaints and tracking their status.',
     tags: ['HTML', 'CSS', 'JavaScript'],
-    gradient: 'linear-gradient(135deg, #0f2027, #1a4a6b, #1e6fa8)',
-    github: 'https://github.com/Navinya-30/Navinya_Portfolio',
-    demo: '#',
-  },
-  {
-    name: 'Auto-Comment-Generator',
-    desc: 'An AI-powered tool that generates relevant and engaging comments automatically from given content.',
-    tags: ['JavaScript'],
-    gradient: 'linear-gradient(135deg, #0d1b2a, #1b4332, #2d6a4f)',
-    github: 'https://github.com/Navinya-30/Auto-Comment-Generator',
-    demo: '#',
-  },
-  {
-    name: 'Smart-Public-Commplaint-Tracker',
-    desc: 'A digital platform for submitting, tracking, and managing public complaints efficiently.',
-    tags: ['HTML', 'CSS', 'JavaScript'],
-    gradient: 'linear-gradient(135deg, #1a0533, #3b0764, #4c1d95)',
+    gradient: 'linear-gradient(135deg, #232327, #3E3E45, #63636E)',
     github: 'https://github.com/Navinya-30/Smart-Public-Complaint-Tracker',
-    demo: '#',
   },
   {
     name: 'Auto-Verse',
-    desc: 'A smart car showroom management system that streamlines vehicle, customer, and sales operations.',
-    tags: ['HTML', 'Dart', 'JavaScript', 'Swift', 'C++', 'CMake'],
-    gradient: 'linear-gradient(135deg, #1c0b00, #7c2d12, #9a3412)',
+    desc: 'A showroom management app for organizing vehicles, customers, and sales.',
+    tags: ['Flutter', 'Dart'],
+    gradient: 'linear-gradient(135deg, #0E0E10, #232327, #63636E)',
     github: 'https://github.com/Navinya-30/auto_verse',
-    demo: '#',
   },
-  // {
-  //   name: 'Project Five',
-  //   desc: 'Add your project description here. Edit the projects array in main.js.',
-  //   tags: ['C++', 'Algorithm'],
-  //   gradient: 'linear-gradient(135deg, #0a1628, #0e3460, #0369a1)',
-  //   github: 'https://github.com/Navinya-30',
-  //   demo: '#',
-  // },
-  // {
-  //   name: 'Project Six',
-  //   desc: 'Add your project description here. Edit the projects array in main.js.',
-  //   tags: ['Git', 'GitHub'],
-  //   gradient: 'linear-gradient(135deg, #0d1117, #1a2332, #0f3460)',
-  //   github: 'https://github.com/Navinya-30',
-  //   demo: '#',
-  // },
+  {
+    name: 'Auto Comment Generator',
+    desc: 'Generates suggested comments from text supplied by the user.',
+    tags: ['JavaScript'],
+    gradient: 'linear-gradient(135deg, #0E0E10, #232327, #3E3E45)',
+    github: 'https://github.com/Navinya-30/Auto-Comment-Generator',
+  },
+  {
+    name: 'Personal Portfolio',
+    desc: 'A responsive portfolio bringing together web projects, technical skills, and experience.',
+    tags: ['HTML', 'CSS', 'JavaScript'],
+    gradient: 'linear-gradient(135deg, #232327, #3E3E45)',
+    github: 'https://github.com/Navinya-30/Navinya_Portfolio',
+  },
 ];
 
 const projectsGrid = document.getElementById('projectsGrid');
@@ -212,16 +171,13 @@ projects.forEach((p, i) => {
   card.className = 'project-card fade-in';
   card.style.transitionDelay = `${i * 0.07}s`;
 
-  const demoBtn = p.demo && p.demo !== '#'
-    ? `<a href="${p.demo}" target="_blank" class="btn btn-outline btn-sm">Live Demo</a>`
-    : '';
-
   const indexLabel = String(i + 1).padStart(2, '0');
+  const projectMark = p.name.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
 
   card.innerHTML = `
     <div class="project-thumb">
       <div class="project-thumb-gradient" style="background: ${p.gradient}">
-        <div class="project-thumb-title">${p.name}</div>
+        <div class="project-mark" aria-hidden="true">${projectMark}</div>
       </div>
       <div class="project-index">${indexLabel}</div>
     </div>
@@ -230,124 +186,11 @@ projects.forEach((p, i) => {
       <div class="project-desc">${p.desc}</div>
       <div class="project-tags">${p.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
       <div class="project-actions">
-        <a href="${p.github}" target="_blank" class="btn btn-outline btn-sm">GitHub</a>
-        ${demoBtn}
+        <a href="${p.github}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">GitHub</a>
       </div>
     </div>
   `;
   projectsGrid.appendChild(card);
   revealObserver.observe(card);
 
-  // 3D tilt on mouse move
-  card.addEventListener('mousemove', e => {
-    const rect = card.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width  - 0.5;
-    const y = (e.clientY - rect.top)  / rect.height - 0.5;
-    card.style.transform = `translateY(-6px) rotateX(${(-y * 6).toFixed(2)}deg) rotateY(${(x * 6).toFixed(2)}deg)`;
-  });
-  card.addEventListener('mouseleave', () => {
-    card.style.transform = '';
-    card.style.transition = 'transform 0.5s var(--ease), border-color 0.3s var(--ease), box-shadow 0.35s var(--ease)';
-  });
-  card.addEventListener('mouseenter', () => {
-    card.style.transition = 'transform 0.1s ease, border-color 0.3s var(--ease), box-shadow 0.35s var(--ease)';
-  });
-});
-
-/* =============================================
-   GRAPHIC DESIGN DATA
-   ─ Replace image paths with your actual design work
-   ============================================= */
-const designs = [
-  { title: 'Event Poster', category: 'Poster', image: '' },
-  { title: 'SRC Campaign', category: 'Event Branding', image: '' },
-  { title: 'Social Creative', category: 'Social Media', image: '' },
-  { title: 'Typography Work', category: 'Typography', image: '' },
-  { title: 'Design Work', category: 'Creative Design', image: '' },
-  { title: 'Design Work', category: 'Poster', image: '' },
-];
-
-const designGrid = document.getElementById('designGrid');
-designs.forEach((d, i) => {
-  const card = document.createElement('div');
-  card.className = 'design-card fade-in';
-  card.style.transitionDelay = `${i * 0.06}s`;
-
-  const inner = d.image
-    ? `
-      <img src="${d.image}" alt="${d.title}" class="design-thumb" loading="lazy"/>
-      <div class="design-overlay">
-        <div class="design-title">${d.title}</div>
-        <div class="design-cat">${d.category}</div>
-      </div>`
-    : `
-      <div class="design-placeholder">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" width="28" height="28"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-        <span>Add design image</span>
-        <span style="font-size:0.68rem;opacity:0.5">${d.category}</span>
-      </div>`;
-
-  card.innerHTML = inner;
-  designGrid.appendChild(card);
-  revealObserver.observe(card);
-});
-
-/* =============================================
-   QUALITIES / LEADERSHIP
-   ============================================= */
-const qualities = [
-  {
-    name: 'Creative Problem Solving',
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="20" height="20"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 1 1 7.072 0l-.548.547A3.374 3.374 0 0 0 14 18.469V19a2 2 0 1 1-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>`
-  },
-  {
-    name: 'Team Collaboration',
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="20" height="20"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`
-  },
-  {
-    name: 'Leadership',
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="20" height="20"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`
-  },
-  {
-    name: 'Visual Communication',
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="20" height="20"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`
-  },
-  {
-    name: 'Attention to Detail',
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="20" height="20"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>`
-  },
-  {
-    name: 'Continuous Learning',
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="20" height="20"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`
-  },
-];
-
-const qualitiesGrid = document.getElementById('qualitiesGrid');
-qualities.forEach((q, i) => {
-  const card = document.createElement('div');
-  card.className = 'quality-card fade-in';
-  card.style.transitionDelay = `${i * 0.07}s`;
-  card.innerHTML = `<div class="quality-icon">${q.icon}</div><div class="quality-name">${q.name}</div>`;
-  qualitiesGrid.appendChild(card);
-  revealObserver.observe(card);
-});
-
-/* =============================================
-   CONTACT FORM
-   ============================================= */
-const form    = document.getElementById('contactForm');
-const notice  = document.getElementById('formNotice');
-form.addEventListener('submit', e => {
-  e.preventDefault();
-  const btn = form.querySelector('button[type="submit"]');
-  btn.textContent = 'Sending…';
-  btn.disabled = true;
-  setTimeout(() => {
-    form.reset();
-    btn.textContent = 'Send Message';
-    btn.disabled = false;
-    notice.textContent = 'Message received — I\'ll get back to you soon.';
-    notice.className = 'form-notice ok';
-    setTimeout(() => { notice.textContent = ''; notice.className = 'form-notice'; }, 5000);
-  }, 1200);
 });
